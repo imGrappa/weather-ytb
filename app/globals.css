@@ -1,8 +1,18 @@
 @import "tailwindcss";
 
+@variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
+}
+
+/* Allow overriding via class */
+.dark {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -12,12 +22,13 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* @media (prefers-color-scheme: dark) block removed to prevent overriding manual toggle */
+
+/* Reset light mode defaults if needed when not dark, though root handles it. 
+   Actually, usually we just want :root to be light, and .dark to be dark.
+   But to support "system" preference initially without JS, strict :root is good.
+   next-themes handles the class.
+*/
 
 body {
   background: var(--background);

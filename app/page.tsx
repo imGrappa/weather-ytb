@@ -1,65 +1,192 @@
-import Image from "next/image";
+"use client";
+
+import * as React from "react";
+import {
+  getForecast,
+  type ForecastResponse,
+  type WeatherForecastDay,
+} from "@/lib/weather-api";
+import { SearchBox } from "@/components/search-box";
+import { WeatherCard, type DisplayWeather } from "@/components/weather-card";
+import { ForecastList } from "@/components/forecast-list";
+import { DailyDetail } from "@/components/daily-detail";
+import { HourlyForecast } from "@/components/hourly-forecast";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Loader2 } from "lucide-react";
+
+const DEFAULT_CITY = "İstanbul";
 
 export default function Home() {
+  const [city, setCity] = React.useState(DEFAULT_CITY);
+  const [data, setData] = React.useState<ForecastResponse | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [selectedDate, setSelectedDate] = React.useState<string | null>(null);
+  const [selectedTime, setSelectedTime] = React.useState<string | null>(null);
+
+  const fetchData = React.useCallback(async (query: string) => {
+    setIsLoading(true);
+    const res = await getForecast(query);
+    if (res) {
+      setData(res);
+      if (res.forecast.forecastday.length > 0) {
+        setSelectedDate(res.forecast.forecastday[0].date);
+      }
+      setSelectedTime(null); // Reset time on new city fetch
+    }
+    setIsLoading(false);
+  }, []);
+
+  // Initial fetch
+  React.useEffect(() => {
+    fetchData(DEFAULT_CITY);
+  }, [fetchData]);
+
+  const handleCitySelect = (newCity: string) => {
+    setCity(newCity);
+    fetchData(newCity);
+  };
+
+  const handleDateSelect = (date: string) => {
+    setSelectedDate(date);
+    setSelectedTime(null); // Reset time when day changes
+  };
+
+  // Determine what to display in WeatherCard
+  const getDisplayData = (): {
+    data: DisplayWeather;
+    type: "current" | "hourly" | "daily";
+  } | null => {
+    if (!data) return null;
+
+    // 1. If a specific time is selected, show that
+    if (selectedTime) {
+      // Find the hour in the selected day (or search all days to be safe)
+      const day = data.forecast.forecastday.find(
+        (d) => d.date === selectedDate
+      );
+      const hour = day?.hour.find((h) => h.time === selectedTime);
+
+      if (hour) {
+        return {
+          type: "hourly",
+          data: {
+            temp: hour.temp_c,
+            condition: hour.condition,
+            wind_kph: hour.wind_kph,
+            humidity: hour.humidity,
+            feelslike_c: hour.feelslike_c,
+            date: hour.time,
+            isDay: hour.is_day,
+          },
+        };
+      }
+    }
+
+    // 2. If Today is selected (and no time), show Current weather logic
+    // Actually, checking if selectedDate matches today's date
+    const todayDate = data.forecast.forecastday[0].date;
+    if (selectedDate === todayDate && !selectedTime) {
+      return {
+        type: "current",
+        data: {
+          temp: data.current.temp_c,
+          condition: data.current.condition,
+          wind_kph: data.current.wind_kph,
+          humidity: data.current.humidity,
+          feelslike_c: data.current.feelslike_c,
+          date: data.current.last_updated,
+        },
+      };
+    }
+
+    // 3. If a future day is selected (and no time), show Day average
+    const selectedDay = data.forecast.forecastday.find(
+      (d) => d.date === selectedDate
+    );
+    if (selectedDay) {
+      return {
+        type: "daily",
+        data: {
+          temp: selectedDay.day.avgtemp_c,
+          condition: selectedDay.day.condition,
+          wind_kph: selectedDay.day.maxwind_kph,
+          humidity: selectedDay.day.avghumidity,
+          // daily average doesn't usually have "feels like", so it will be undefined
+          date: selectedDay.date,
+        },
+      };
+    }
+
+    return null;
+  };
+
+  const displayInfo = getDisplayData();
+  const selectedDayData = data?.forecast.forecastday.find(
+    (d) => d.date === selectedDate
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen p-4 sm:p-8 max-w-5xl mx-auto space-y-8 pb-20">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight hidden sm:block">
+          Hava Durumu
+        </h1>
+        <div className="w-full sm:flex-1 max-w-md flex items-center gap-4">
+          <SearchBox onCitySelect={handleCitySelect} disabled={isLoading} />
+          <ThemeToggle />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+      </div>
+
+      {isLoading && !data ? (
+        <div className="h-[60vh] flex flex-col items-center justify-center text-gray-400 gap-4">
+          <Loader2 className="w-10 h-10 animate-spin" />
+          <p>Hava durumu yükleniyor...</p>
+        </div>
+      ) : data && displayInfo ? (
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {/* Main Weather Card */}
+          <WeatherCard
+            data={displayInfo.data}
+            type={displayInfo.type}
+            location={data.location}
+            todayHighLow={
+              selectedDayData
+                ? {
+                    max: selectedDayData.day.maxtemp_c,
+                    min: selectedDayData.day.mintemp_c,
+                  }
+                : undefined
+            }
+          />
+
+          {/* Forecast List */}
+          <div>
+            <h3 className="text-lg font-semibold mb-4 ml-1">Haftalık Tahmin</h3>
+            <ForecastList
+              forecastDays={data.forecast.forecastday}
+              selectedDate={selectedDate || ""}
+              onSelectDay={handleDateSelect}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          {/* Hourly Forecast */}
+          {selectedDayData && (
+            <HourlyForecast
+              day={selectedDayData}
+              selectedTime={selectedTime}
+              onSelectTime={setSelectedTime}
+            />
+          )}
+
+          {/* Daily Details */}
+          {selectedDayData && <DailyDetail day={selectedDayData} />}
         </div>
-      </main>
-    </div>
+      ) : (
+        <div className="text-center text-red-500 py-20">
+          Bir hata oluştu veya veri bulunamadı. Lütfen tekrar deneyin.
+        </div>
+      )}
+    </main>
   );
 }
