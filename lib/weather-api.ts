@@ -1,4 +1,4 @@
-export const API_KEY = "YOUR_WEATHERAPI_KEY_HERE";
+export const API_KEY = process.env.NEXT_PUBLIC_WEATHER_API_KEY || "";
 export const BASE_URL = "http://api.weatherapi.com/v1";
 
 export type WeatherCurrent = {
@@ -90,9 +90,14 @@ export type SearchResult = {
   url: string;
 };
 
-export async function getForecast(city: string, days: number = 7): Promise<ForecastResponse | null> {
+export async function getForecast(
+  city: string,
+  days: number = 7
+): Promise<ForecastResponse | null> {
   try {
-    const res = await fetch(`${BASE_URL}/forecast.json?key=${API_KEY}&q=${city}&days=${days}&aqi=no&alerts=no&lang=tr`);
+    const res = await fetch(
+      `${BASE_URL}/forecast.json?key=${API_KEY}&q=${city}&days=${days}&aqi=no&alerts=no&lang=tr`
+    );
     if (!res.ok) {
       console.error("Failed to fetch forecast:", res.statusText);
       return null;
@@ -108,7 +113,9 @@ export async function searchCity(query: string): Promise<SearchResult[]> {
   try {
     if (query.length < 3) return [];
 
-    const res = await fetch(`${BASE_URL}/search.json?key=${API_KEY}&q=${query}`);
+    const res = await fetch(
+      `${BASE_URL}/search.json?key=${API_KEY}&q=${query}`
+    );
     if (!res.ok) {
       console.error("Failed to search city:", res.statusText);
       return [];

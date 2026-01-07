@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hava Durumu Uygulaması
 
-## Getting Started
+## Başlarken
 
-First, run the development server:
+Sırasıyla aşağıdaki adımları takip ederek projeyi kendi bilgisayarınızda çalıştırabilirsiniz.
+
+### 1. Projeyi Klonlayın
+
+```bash
+git clone <repo-url>
+cd havadurumu
+```
+
+### 2. Bağımlılıkları Yükleyin
+
+```bash
+npm install
+# veya
+yarn
+# veya
+pnpm install
+```
+
+### 3. API Anahtarını Yapılandırın
+
+Bu uygulama hava durumu verilerini çekmek için **WeatherAPI.com** servisini kullanır.
+
+1. [https://www.weatherapi.com/](https://www.weatherapi.com/) adresine gidin ve üye olun.
+2. Üyelik panelinden kendi API anahtarınızı (API Key) alın.
+3. Proje ana dizininde `.env.local` adında bir dosya oluşturun.
+4. Aşağıdaki satırı bu dosyaya ekleyin ve `AP_ANAHTARINIZ` kısmına aldığınız anahtarı yapıştırın:
+
+```env
+NEXT_PUBLIC_WEATHER_API_KEY=AP_ANAHTARINIZ
+```
+
+### 4. Geliştirme Sunucusunu Başlatın
 
 ```bash
 npm run dev
-# or
+# veya
 yarn dev
-# or
+# veya
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Tarayıcınızda [http://localhost:3000](http://localhost:3000) adresine giderek uygulamayı görebilirsiniz.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Özellikler
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Anlık hava durumu
+- Günlük ve haftalık tahminler
+- Şehir arama
+- Detaylı hava verileri (Nem, Rüzgar, vb.)
